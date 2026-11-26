@@ -6,7 +6,7 @@ import AboutMeSection from "@/feat/me/components/AboutMeSection";
 import { WorksSection } from "@/feat/work/components/WorksSection";
 import { MyProjectsSection } from "@/feat/work/components/MyProjectsSection";
 import { PricingSection } from "@/feat/work/components/PricingSection";
-import { BookingSection } from "@/feat/work/components/BookingSection";
+import { BookingModal } from "@/feat/work/components/BookingModal";
 
 // ========================================================
 // MAIN PAGE
@@ -48,9 +48,9 @@ export default function LandingPage() {
       <PricingSection />
 
       {/* ========================================================
-          SECTION BOOKING
+          BOOKING MODAL (dibuka dari semua CTA "Book a Call")
       ======================================================== */}
-      <BookingSection />
+      <BookingModal />
 
     </div>
   );
