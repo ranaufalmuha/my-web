@@ -217,7 +217,7 @@ export const PricingSection = () => {
             <div className="border-b border-white/10">
               <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.05fr]">
                 <div className="flex flex-col border-b border-white/10 lg:border-b-0 lg:border-r">
-                <div role="group" aria-label="Select a plan">
+                <div role="group" aria-label="Select a plan" className="bg-surface">
                   {plans.map((option, index) => {
                     const selected = active === index;
                     return (
@@ -292,7 +292,7 @@ export const PricingSection = () => {
               </div>
               <motion.div
                 variants={item}
-                className="bg-surface p-6 sm:p-8 lg:p-10"
+                className="p-6 sm:p-8 lg:p-10"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div

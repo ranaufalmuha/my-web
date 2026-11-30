@@ -18,6 +18,8 @@ export interface ConcaveCarouselItem {
   title?: string;
   subtitle?: string;
   href?: string;
+  /** Sources played in place of the image while this card is hovered. */
+  preview?: { webm?: string; mp4?: string };
 }
 
 export interface ConcaveCarouselWallText {
@@ -75,6 +77,8 @@ export interface ConcaveCarouselProps {
   snap?: boolean;
   inertia?: number;
   pauseOnHover?: boolean;
+  /** Swap the hovered card's image for its `preview` video. Default true */
+  previewOnHover?: boolean;
   draggable?: boolean;
   wheel?: boolean;
   captions?: boolean;
@@ -133,6 +137,8 @@ interface Callbacks {
 interface Picture {
   image: HTMLImageElement;
   texture: THREE.Texture;
+  /** The still texture, restored when the hover preview ends. */
+  imageTexture: THREE.Texture;
   aspect: number;
   ready: boolean;
   uploaded: boolean;
@@ -851,8 +857,9 @@ const createRotunda = (
     });
     pictures.forEach((picture) => {
       picture.image.onload = null;
-      picture.texture.dispose();
+      picture.imageTexture.dispose();
     });
+    stopPreview();
     const n = Math.max(items.length, 1);
     const centre = wrap(Math.round(pos));
     pictures = items.map((item, index) => {
@@ -870,6 +877,7 @@ const createRotunda = (
       const picture: Picture = {
         image,
         texture,
+        imageTexture: texture,
         aspect: 1.5,
         ready: false,
         uploaded: false,
@@ -884,6 +892,82 @@ const createRotunda = (
       };
       image.src = item.src;
       return picture;
+    });
+  };
+
+  // ---- hover preview ----
+  // One shared <video> for the whole wall: hovers are short and only one plays at
+  // a time, so a per-card element would just cost memory and decoders.
+  let previewIndex: number | null = null;
+  let previewVideo: HTMLVideoElement | null = null;
+  let previewTexture: THREE.VideoTexture | null = null;
+
+  const previewAllowed = () =>
+    settingsRef.current.previewOnHover &&
+    !settingsRef.current.reduced &&
+    // Touch devices tap through instead of hovering; never spend their data here.
+    doc.defaultView?.matchMedia("(hover: hover)").matches === true;
+
+  const swapToVideo = () => {
+    const index = previewIndex;
+    const video = previewVideo;
+    if (index === null || !video) return;
+    if (!previewTexture) {
+      // No mipmaps: a video frame changes every tick and each level would cost an upload.
+      const texture = new THREE.VideoTexture(video);
+      texture.colorSpace = THREE.NoColorSpace;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.generateMipmaps = false;
+      previewTexture = texture;
+    }
+    const picture = pictures[wrap(index)];
+    if (picture) picture.texture = previewTexture;
+    schedule();
+  };
+
+  const stopPreview = () => {
+    previewIndex = null;
+    if (!previewVideo) return;
+    previewVideo.pause();
+    previewVideo.currentTime = 0;
+    if (previewTexture) {
+      for (const picture of pictures) {
+        if (picture.texture === previewTexture) picture.texture = picture.imageTexture;
+      }
+    }
+    schedule();
+  };
+
+  const startPreview = (index: number) => {
+    if (previewIndex === index) return;
+    stopPreview();
+    const sources = itemsRef.current[index]?.preview;
+    if (!sources || !pictures[wrap(index)] || !previewAllowed()) return;
+    if (!previewVideo) {
+      const video = doc.createElement("video");
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "none";
+      video.setAttribute("aria-hidden", "true");
+      // `playing` fires once the first frame is decodable, so the still image
+      // stays up instead of flashing a black card while the video buffers.
+      video.addEventListener("playing", swapToVideo);
+      previewVideo = video;
+    }
+    const video = previewVideo;
+    const src =
+      video.canPlayType('video/webm; codecs="vp9"') !== ""
+        ? sources.webm ?? sources.mp4
+        : sources.mp4 ?? sources.webm;
+    if (!src) return;
+
+    previewIndex = index;
+    if (video.src !== new URL(src, doc.baseURI).href) video.src = src;
+    video.preload = "auto";
+    video.play().catch(() => {
+      if (previewIndex === index) previewIndex = null;
     });
   };
 
@@ -1437,7 +1521,11 @@ const createRotunda = (
       pointerInside = true;
       if (!press) {
         const next = panelAt(event.clientX, event.clientY);
-        if (next !== hovered) hovered = next;
+        if (next !== hovered) {
+          hovered = next;
+          if (next === null) stopPreview();
+          else startPreview(next);
+        }
         root.style.cursor =
           next !== null ? "pointer" : settingsRef.current.draggable ? "grab" : "";
       }
@@ -1446,6 +1534,7 @@ const createRotunda = (
       if (!press.moved && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) {
         press.moved = true;
         hovered = null;
+        stopPreview();
         target = null;
         vel = 0;
         momentum = 0;
@@ -1541,6 +1630,7 @@ const createRotunda = (
     if (press && press.id === event.pointerId) return;
     pointerInside = false;
     hovered = null;
+    stopPreview();
     root.style.cursor = "";
     hold(0.6);
     schedule();
@@ -1685,9 +1775,14 @@ const createRotunda = (
       root.style.cursor = "";
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
+      stopPreview();
+      previewVideo?.remove();
+      previewVideo = null;
+      previewTexture?.dispose();
+      previewTexture = null;
       pictures.forEach((picture) => {
         picture.image.onload = null;
-        picture.texture.dispose();
+        picture.imageTexture.dispose();
       });
       panels.forEach((panel) => {
         panel.mesh.material.dispose();
@@ -1731,6 +1826,7 @@ export const ConcaveCarousel = forwardRef<ConcaveCarouselHandle, ConcaveCarousel
       snap = true,
       inertia = 0.5,
       pauseOnHover = true,
+      previewOnHover = true,
       draggable = true,
       wheel = true,
       captions = true,
@@ -1781,6 +1877,7 @@ export const ConcaveCarousel = forwardRef<ConcaveCarouselHandle, ConcaveCarousel
       snap,
       inertia,
       pauseOnHover,
+      previewOnHover,
       draggable,
       wheel,
       captions,

@@ -1,9 +1,8 @@
 import { Container } from "@/shared/components/ui/Container";
 import { ContainerCard } from "@/shared/components/ui/ContainerCard";
 import { TypoH2 } from "@/shared/components/ui/TypoH2";
-import Button from "@/shared/components/ui/Button";
 
-export default function AboutMeSection({ cta = true }: { cta?: boolean }) {
+export default function AboutMeSection() {
   return (
     <div className="border-y">
       <Container className="bg-background relative">
@@ -15,25 +14,16 @@ export default function AboutMeSection({ cta = true }: { cta?: boolean }) {
               </TypoH2>
               <div className="text-xl flex flex-col gap-4 text-paragraph">
                 <p>
-                  I{"'"}m a <b>Software Engineer</b>. I enjoy
-                  building things where design, code, and decentralized systems
-                  meet. Most of my work revolves around interactive frontend
-                  experiences, smart contracts, and turning Web3 ideas into
-                  real, usable products.
-                </p>
-                <p>
-                  Lately, I{"'"}ve been spending a lot of time exploring
-                  blockchain architecture, and on-chain systems.
-                </p>
-                <p className="font-fraunces-italic text-2xl text-foreground">
-                  Start Level One, Think Late Game.
+                  I build software from Padang, Indonesia, mostly for the
+                  products at Antigane Labs: PeridotVault, a React marketplace
+                  with a Tauri desktop launcher, and Peridotbase, a Rust database
+                  prototype on Solana. Before that I shipped Web3 products with
+                  ICP Hub Indonesia and Lost Club Toys, from smart contract apps
+                  to wallet based event platforms. I studied Applied Computer
+                  Science at Politeknik Negeri Padang and spent a summer at the
+                  University of Zurich learning blockchain economics and law.
                 </p>
               </div>
-              {cta && (
-                <div className="flex">
-                  <Button href="/about" text="More About Me" />
-                </div>
-              )}
             </div>
           </ContainerCard>
           <div className="w-full md:aspect-3/5 aspect-6/7 border-t md:border-l">

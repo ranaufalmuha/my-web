@@ -1,125 +1,123 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useLayoutEffect, useRef } from "react";
+import { useReducedMotion } from "motion/react";
+import { gsap } from "@/shared/lib/gsap";
 import { Container } from "@/shared/components/ui/Container";
-import { ContainerCard } from "@/shared/components/ui/ContainerCard";
-import { TypoH2 } from "@/shared/components/ui/TypoH2";
 import { PROJECTS, type ProjectItem } from "@/shared/assets/projects";
+import { useTilt } from "@/shared/hooks/useTilt";
+import { ProjectPreview } from "./ProjectPreview";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const RATIO = 16 / 9;
-const COLUMNS = 2;
-
-type Tile = {
-  project: ProjectItem;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-};
-
-// Masonry packing: shortest column wins, so 16:9 covers fill row by row.
-function pack(width: number): { tiles: Tile[]; height: number } {
-  const gap = width >= 720 ? 16 : 12;
-  const w = (width - gap * (COLUMNS - 1)) / COLUMNS;
-  const h = w / RATIO;
-  const heights = new Array<number>(COLUMNS).fill(0);
-  const tiles = PROJECTS.map((project) => {
-    let column = 0;
-    for (let i = 1; i < COLUMNS; i++) {
-      if (heights[i] < heights[column] - 0.5) column = i;
-    }
-    const tile = { project, x: column * (w + gap), y: heights[column], w, h };
-    heights[column] += h + gap;
-    return tile;
-  });
-  return { tiles, height: Math.max(...heights) - gap };
+// Two cards per row with an empty middle column, like My Experiences.
+const ROWS: ProjectItem[][] = [];
+for (let i = 0; i < PROJECTS.length; i += 2) {
+  ROWS.push(PROJECTS.slice(i, i + 2));
 }
 
 export const MyProjectsSection = () => {
-  const reduce = useReducedMotion() ?? false;
-  const [width, setWidth] = useState(0);
-  const stage = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const runwayRef = useRef<HTMLDivElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
 
-  useEffect(() => {
-    const el = stage.current;
-    if (!el) return;
-    const observer = new ResizeObserver((entries) => {
-      const box = entries[0]?.contentRect;
-      if (box) setWidth(Math.round(box.width));
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
+  useLayoutEffect(() => {
+    const ctx = gsap.context(() => {
+      const scroller = document.querySelector(
+        "[data-lenis-wrapper]",
+      ) as HTMLElement | null;
+
+      const runway = runwayRef.current;
+      const title = titleRef.current;
+      if (!runway || !title || !scroller) return;
+
+      // Slides from behind My Experiences down behind the project cards.
+      gsap.fromTo(
+        title,
+        { y: () => -title.offsetHeight * 3 },
+        {
+          y: () => runway.offsetHeight + title.offsetHeight,
+          ease: "none",
+          scrollTrigger: {
+            trigger: runway,
+            scroller,
+            start: "top bottom",
+            end: "bottom 30%",
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        },
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
   }, []);
 
-  const layout = useMemo(() => (width ? pack(width) : null), [width]);
-
   return (
-    <section
-      id="my-projects"
-      className="relative flex w-full flex-col overflow-hidden border-y bg-surface"
-    >
-      <Container>
-        <div className="pointer-events-none relative z-3">
-          <ContainerCard className="mt-8 flex justify-center">
-            <TypoH2 className="py-8">
-              My
-              <span className="font-fraunces-italic"> Projects</span>
-            </TypoH2>
-          </ContainerCard>
+    <section id="my-projects" ref={sectionRef}>
+      <Container className="relative">
+        <div
+          ref={runwayRef}
+          className="relative md:h-[70dvh] max-md:min-h-[50dvh] flex justify-center items-start max-md:py-20 overflow-hidden"
+        >
+          <h2
+            ref={titleRef}
+            className="lg:text-8xl md:text-7xl sm:text-6xl text-5xl text-white pointer-events-none"
+          >
+            My <span className="font-fraunces-italic">Projects</span>
+          </h2>
         </div>
 
-        <ContainerCard className="relative">
-          <div className="relative" style={{ height: layout?.height ?? 0 }}>
-            <div ref={stage} className="absolute inset-0">
-              {layout?.tiles.map((tile, index) => (
-                <motion.a
-                  key={tile.project.title}
-                  href={tile.project.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${tile.project.title}. ${tile.project.subtitle}`}
-                  initial={{ opacity: 0, scale: reduce ? 1 : 0.96, x: tile.x, y: tile.y }}
-                  whileInView={{ opacity: 1, scale: 1, x: tile.x, y: tile.y }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{
-                    x: { duration: 0, delay: 0 },
-                    y: { duration: 0, delay: 0 },
-                    opacity: { duration: 0.5, ease: EASE, delay: reduce ? 0 : index * 0.06 },
-                    scale: { duration: 0.5, ease: EASE, delay: reduce ? 0 : index * 0.06 },
-                  }}
-                  style={{ width: tile.w, height: tile.h }}
-                  className="group @container absolute left-0 top-0 isolate block overflow-hidden rounded-[20px] bg-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-white"
-                >
-                  <img
-                    src={tile.project.src}
-                    alt={tile.project.alt}
-                    decoding="async"
-                    draggable={false}
-                    className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[20px] ring-1 ring-inset ring-white/[0.06]"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-2 bottom-2 flex translate-y-1.5 items-center justify-between gap-3 rounded-[12px] bg-neutral-900 px-3.5 py-2.5 opacity-0 transition duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(hover:none)]:@min-[240px]:translate-y-0 [@media(hover:none)]:@min-[240px]:opacity-100"
-                  >
-                    <span className="truncate text-sm font-medium text-white">
-                      {tile.project.title}
-                    </span>
-                    <span className="shrink-0 text-sm text-neutral-400">
-                      {tile.project.subtitle}
-                    </span>
-                  </span>
-                </motion.a>
-              ))}
+        <div className="relative bg-background border-y">
+          {ROWS.map((row, index) => (
+            <div
+              key={index}
+              className="grid grid-cols-1 lg:grid-cols-[1fr_3rem_1fr] border-b"
+            >
+              <ProjectCard project={row[0]} />
+              {/* Thin empty gutter, like My Experiences */}
+              <div aria-hidden className="hidden border-x lg:block" />
+              {row[1] ? (
+                <ProjectCard project={row[1]} />
+              ) : (
+                <div aria-hidden className="hidden lg:block" />
+              )}
             </div>
-          </div>
-        </ContainerCard>
+          ))}
+        </div>
       </Container>
     </section>
+  );
+};
+
+const ProjectCard = ({ project }: { project: ProjectItem }) => {
+  const reduce = useReducedMotion() ?? false;
+  const tiltRef = useTilt({
+    max: reduce ? 0 : 6,
+    reverse: true,
+    scale: reduce ? 1 : 1.04,
+    speed: 500,
+  });
+
+  return (
+    <a
+      href={project.href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`${project.title} — ${project.href}`}
+      className="group relative flex h-full flex-col outline-none transition-colors duration-300 hover:z-10 hover:bg-foreground/5 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground motion-reduce:transition-none"
+    >
+      <div
+        ref={tiltRef}
+        className="relative aspect-8/5 w-full overflow-hidden bg-foreground/5 will-change-transform"
+      >
+        <ProjectPreview project={project} />
+      </div>
+
+      <div className="flex flex-1 flex-col p-6 lg:p-8">
+        <h3 className="text-2xl text-foreground lg:text-3xl">{project.title}</h3>
+        <p className="mt-2 truncate font-ibm-plex-mono text-xs text-paragraph">
+          {project.href}
+        </p>
+      </div>
+    </a>
   );
 };

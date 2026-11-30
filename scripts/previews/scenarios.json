@@ -1,0 +1,105 @@
+{
+  "default": {
+    "actions": [
+      {
+        "type": "wait",
+        "duration": 700
+      },
+      {
+        "type": "scroll",
+        "distance": 500,
+        "duration": 1500
+      },
+      {
+        "type": "wait",
+        "duration": 900
+      }
+    ]
+  },
+  "projects": {
+    "arctis": {
+      "actions": [
+        {
+          "type": "wait",
+          "duration": 700
+        },
+        {
+          "type": "scroll",
+          "distance": 640,
+          "duration": 1700
+        },
+        {
+          "type": "wait",
+          "duration": 1200
+        }
+      ]
+    },
+    "peridotvault": {
+      "actions": [
+        {
+          "type": "wait",
+          "duration": 700
+        },
+        {
+          "type": "scroll",
+          "distance": 800,
+          "duration": 1800
+        },
+        {
+          "type": "wait",
+          "duration": 1100
+        }
+      ]
+    },
+    "procura": {
+      "actions": [
+        {
+          "type": "wait",
+          "duration": 4800
+        }
+      ]
+    },
+    "warungagent": {
+      "actions": [
+        {
+          "type": "wait",
+          "duration": 900
+        },
+        {
+          "type": "hover",
+          "text": "View demonstration"
+        },
+        {
+          "type": "wait",
+          "duration": 800
+        },
+        {
+          "type": "scroll",
+          "distance": 300,
+          "duration": 1200
+        },
+        {
+          "type": "wait",
+          "duration": 700
+        }
+      ]
+    },
+    "wiatour": {
+      "actions": [
+        {
+          "type": "wait",
+          "duration": 900
+        },
+        {
+          "type": "scroll",
+          "distance": 360,
+          "duration": 1700
+        },
+        {
+          "type": "wait",
+          "duration": 900
+        }
+      ]
+    }
+  }
+}

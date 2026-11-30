@@ -68,7 +68,7 @@ const AnimatedBookCell = () => {
 export const Navbar = () => {
   const { setScale } = useCursor();
   return (
-      <nav className="fixed w-full bg-surface z-20 border-b">
+      <nav className="fixed w-full bg-surface z-30 border-b">
       <Container className="flex justify-between items-center h-12">
         <Link href={"/#hero"} className="flex items-center justify-center aspect-square self-stretch border-r border-white/10">
           <span className="relative block h-5 w-5">

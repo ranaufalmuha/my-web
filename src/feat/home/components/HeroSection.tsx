@@ -1,13 +1,37 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import { PROJECTS } from "@/shared/assets/projects";
 import ConcaveCarousel from "@/shared/components/react-bits/concave-carousel";
+import { PAGE_REVEAL_EVENT } from "@/shared/components/layouts/AppShell";
 import { useTilt } from "@/shared/hooks/useTilt";
 
-const reelItems = PROJECTS.map((item) => ({ src: item.src, alt: item.alt }));
+const reelItems = PROJECTS.map((item) => ({
+  src: `/projects/${item.slug}/thumbnail.webp`,
+  alt: item.alt,
+  preview: {
+    webm: `/projects/${item.slug}/preview.webm`,
+    mp4: `/projects/${item.slug}/preview.mp4`,
+  },
+}));
 
 export default function HeroSection() {
+  const [entered, setEntered] = useState(false);
+
+  // preloader global (AppShell) selesai → portrait baru masuk. Backstop 4s
+  // supaya portrait tidak pernah tertinggal invisible kalau event terlewat.
+  useEffect(() => {
+    const reveal = () => setEntered(true);
+    window.addEventListener(PAGE_REVEAL_EVENT, reveal);
+    const cap = setTimeout(reveal, 4000);
+
+    return () => {
+      window.removeEventListener(PAGE_REVEAL_EVENT, reveal);
+      clearTimeout(cap);
+    };
+  }, []);
+
   // character paling depan → ikut reaksi kursor, lebih halus dari dinding
   const meTiltRef = useTilt({
     max: 10,
@@ -43,7 +67,7 @@ export default function HeroSection() {
           gap={28}
           pointerTilt={14}
           wheel={false}
-          pauseOnHover={false}
+          pauseOnHover
           captions={false}
           controls={false}
           backgroundColor="transparent"
@@ -73,7 +97,7 @@ export default function HeroSection() {
             width={1086}
             height={1448}
             priority
-            className="absolute left-1/2 top-[28.5vh] -translate-x-1/2 w-auto max-h-[62vh] md:top-[21vh] md:max-h-[78vh] animate-portrait-in"
+            className={`absolute left-1/2 top-[28.5vh] -translate-x-1/2 w-auto max-h-[62vh] md:top-[21vh] md:max-h-[78vh] ${entered ? "animate-portrait-in" : "opacity-0"}`}
           />
         </div>
       </section>

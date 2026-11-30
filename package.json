@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "previews:generate": "node scripts/previews/generate.mjs"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",
@@ -40,6 +41,7 @@
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.39.1",
     "eslint-config-next": "16.0.3",
+    "playwright": "^1.65.1",
     "tailwindcss": "^4.1.17",
     "typescript": "^5.9.3"
   }
