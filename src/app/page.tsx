@@ -1,5 +1,3 @@
-"use client";
-
 import HeroSection from "@/feat/home/components/HeroSection";
 import { WhatIDoSection } from "@/feat/me/components/WhatIDoSection";
 import AboutMeSection from "@/feat/me/components/AboutMeSection";

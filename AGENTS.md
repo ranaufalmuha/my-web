@@ -2,14 +2,13 @@
 
 Use the `frontend` skill (`.opencode/skills/frontend`) for any React/Next implementation, refactor, or review. No backend lives in this repo, so `backend` and `monorepo` do not apply. If the skill is unavailable, report that and use the constraints below.
 
-## Framework deviation: Next.js App Router
+## Framework: Next.js App Router
 
-Arctis requires `src/pages/`, `src/feat/`, `src/shared/` under `src/`. This app is Next.js App Router, so routing must stay in `src/app/` (`layout.tsx`, `page.tsx`, `robots.ts`, `sitemap.ts`).
+This app uses the `next-app` Arctis profile. Routing stays in `src/app/` (`layout.tsx`, `page.tsx`, `robots.ts`, `sitemap.ts`), so pages are route files rather than a `src/pages/` tree.
 
 - `src/app/` is the routing layer only: route files, metadata, and thin page composition. No reusable components, hooks, or business logic.
-- Treat `src/app/**/page.tsx` as the Arctis page layer. Keep pages thin; move complex state and behavior into the owning feature.
+- Treat `src/app/**/page.tsx` as the composition layer. Keep pages thin and server first; move interactive UI behind narrow client boundaries inside the owning feature.
 - Never create `src/pages/`: Next treats it as the Pages Router and conflicts with `src/app/`.
-- The bundled validator therefore reports `src/app INVALID_ROOT` and `src/pages MISSING_ROOT`. That is the accepted deviation; every other check must pass.
 
 ## Non-negotiable frontend constraints
 
@@ -26,7 +25,7 @@ Arctis requires `src/pages/`, `src/feat/`, `src/shared/` under `src/`. This app 
 npx tsc --noEmit
 npm run lint
 npm run build
-node .opencode/skills/frontend/scripts/validate-architecture.mjs .
+node .opencode/skills/frontend/scripts/validate-architecture.mjs . --framework next-app
 ```
 
 Report commands run, unresolved violations, and limits. Never claim an unrun check passed.

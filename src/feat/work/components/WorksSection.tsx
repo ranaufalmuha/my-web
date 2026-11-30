@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Container } from "@/shared/components/ui/Container";
 import { ContainerCard } from "@/shared/components/ui/ContainerCard";

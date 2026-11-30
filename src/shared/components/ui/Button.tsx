@@ -1,3 +1,5 @@
+"use client";
+
 import { useCursor } from "@/shared/components/cursor/CursorContext";
 import { DEFAULT_SCALE, HOVER_SCALE_DEFAULT } from "@/shared/constants/scale";
 import clsx from "clsx";
